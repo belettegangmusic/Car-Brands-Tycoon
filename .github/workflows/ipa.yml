@@ -1,0 +1,19 @@
+name: IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm -rf CarBrandsTycoon && unzip -q CarBrandsTycoon.zip
+      - run: brew install xcodegen
+      - working-directory: CarBrandsTycoon
+        run: |
+          xcodegen generate
+          xcodebuild -project CarBrandsTycoon.xcodeproj -target CarBrandsTycoon -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build" build > log.txt 2>&1 || { grep "error:" log.txt; exit 1; }
+          mkdir Payload && cp -R build/Release-iphoneos/CarBrandsTycoon.app Payload/
+          zip -qr CarBrandsTycoon.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarBrandsTycoon
+          path: CarBrandsTycoon/CarBrandsTycoon.ipa
